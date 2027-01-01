@@ -818,6 +818,9 @@
     <string name="droidmony_in_harmonyos_there">Installed; tap to open</string>
     <string name="this_name_is_reserved">%1$s is the name of Droidmony\'s own app</string>
     <string name="there_is_already_one">There is already something with this name</string>
+    <string name="landscape_guard">Landscape containers (gesture guard)</string>
+    <string name="landscape_guard_how">Full instructions</string>
+    <string name="landscape_guard_howto">Because vivo\'s system gesture mistouch prevention does not support portrait mode, this feature was made. Results on other device models must be tested by yourself.\n\n1. Turn on gesture mistouch prevention (it is on by default)\nSettings → System navigation → Gesture mistouch prevention\n\n2. Add Droidmony to Game Box\nSettings → Game Box → Supported games → Others → tick “Droidmony”\n\n3. Turn on Game Box touch protection\nSettings → Game Box → Screen mistouch prevention → tick “Shorten gesture trigger” and “Shorten status bar trigger area”</string>
     <string name="sync_hotspot">Sync personal hotspot (Shizuku)</string>
     <string name="sync_hotspot_note">Allow this container to control the Android hotspot and see connected devices’ names, IP addresses and MAC addresses when available. Android keeps its hotspot settings. Turning it off disconnects clients.</string>
 </resources>

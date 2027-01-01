@@ -798,4 +798,7 @@
     <string name="droidmony_in_harmonyos_there">مثبّت، انقر للفتح</string>
     <string name="this_name_is_reserved">%1$s هو اسم تطبيق Droidmony نفسه</string>
     <string name="there_is_already_one">يوجد عنصر بهذا الاسم</string>
+    <string name="landscape_guard">حاويات بالوضع الأفقي (حماية الإيماءات)</string>
+    <string name="landscape_guard_how">طريقة الاستخدام الكاملة</string>
+    <string name="landscape_guard_howto">نظرًا لأن ميزة الحماية من اللمس الخاطئ في إعدادات نظام vivo لا تدعم الوضع العمودي، فقد أُنشئت هذه الميزة. جرّب تأثيرها على الطُرز الأخرى بنفسك.\n\n1. تشغيل حماية الإيماءات من اللمس الخاطئ (مفعّلة افتراضيًا)\nالإعدادات → التنقل في النظام → حماية الإيماءات من اللمس الخاطئ\n\n2. إضافة Droidmony إلى Game Box\nالإعدادات → Game Box → الألعاب المدعومة → أخرى → حدّد “Droidmony”\n\n3. تشغيل الحماية من اللمس الخاطئ في Game Box\nالإعدادات → Game Box → حماية الشاشة من اللمس الخاطئ → حدّد “تقصير تفعيل إيماءة التنقل” و“تقصير منطقة تفعيل شريط الحالة”</string>
 </resources>

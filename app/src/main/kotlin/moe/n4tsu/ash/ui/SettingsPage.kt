@@ -5,6 +5,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.*
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
@@ -17,7 +18,7 @@ import droidmony.Settings
 import kotlinx.coroutines.*
 
 /** The second tab: what belongs to Droidmony and not to one container. */
-@Composable fun SettingsPage(open: (String) -> Unit) { val c = LocalContext.current; val l = LocalLive.current; var s by remember { mutableStateOf(Store.app(c)) }; val home = androidx.activity.compose.LocalActivity.current as? Home; val g = rememberLeave(); val v = remember { c.packageManager.getPackageInfo(c.packageName, 0).versionName ?: "" }
+@Composable fun SettingsPage(open: (String) -> Unit) { val c = LocalContext.current; val l = LocalLive.current; var s by remember { mutableStateOf(Store.app(c)) }; var help by remember { mutableStateOf(false) }; val home = androidx.activity.compose.LocalActivity.current as? Home; val g = rememberLeave(); val v = remember { c.packageManager.getPackageInfo(c.packageName, 0).versionName ?: "" }
     val sizes by produceState(emptyMap<String, Long>(), l.devices.map { it.id }) { val m = LinkedHashMap<String, Long>(); for (d in l.devices) { m[d.id] = withContext(Dispatchers.IO) { Installer.size(c, Store.folder(c, d.id)) }; value = LinkedHashMap(m) } }
     val own = remember { Limits.maker(c) }; val yes = allowed(true); val no = allowed(false)
     val shizukuVer = ShizukuBridge.version
@@ -51,6 +52,8 @@ import kotlinx.coroutines.*
         Group(t(R.string.menu_over_harmonyos), t(R.string.if_three_fingers_already_do_settings)) {
             choice(R.drawable.ic_menu, t(R.string.open_it_with), listOf("swipe" to l.t(R.string.n_3_fingers), "button" to l.t(R.string.button), "both" to l.t(R.string.both)), s[Settings.MENU]) { Store.app(c, Settings.MENU, it); s = Store.app(c) } }
         Group { switch(R.drawable.ic_picture_in_picture, l.t(R.string.picture_in_picture), null, s.on(Settings.PIP)) { Store.app(c, Settings.PIP, if (it) "1" else "0"); s = Store.app(c) } }
+        Group { switch(R.drawable.ic_open_in_full, t(R.string.landscape_guard), null, s.on(Settings.LANDSCAPE_GUARD)) { Store.app(c, Settings.LANDSCAPE_GUARD, if (it) "1" else "0"); s = Store.app(c) }; tap(R.drawable.ic_info, t(R.string.landscape_guard_how), null, end = { Sign(R.drawable.ic_expand_more, null, Modifier.rotate(if (help) 180f else 0f), MaterialTheme.colorScheme.onSurfaceVariant) }) { help = !help } }
+        if (help) Surface(Modifier.fillMaxWidth(), RoundedCornerShape(24.dp), MaterialTheme.colorScheme.surfaceBright) { Text(t(R.string.landscape_guard_howto), Modifier.padding(20.dp), style = MaterialTheme.typography.bodyMedium) }
         Group(t(R.string.background), t(R.string.background_note)) {
             switch(R.drawable.ic_layers, l.t(R.string.background_running), l.t(R.string.background_running_note), s.on(Settings.BG_RUN)) { Store.app(c, Settings.BG_RUN, if (it) "1" else "0"); s = Store.app(c); Running.notifyApp(c) }
             switch(R.drawable.ic_volume_up, l.t(R.string.background_audio), l.t(R.string.background_audio_note), s.bgAudio, enabled = s.bgRun) { Store.app(c, Settings.BG_AUDIO, if (it) "1" else "0"); s = Store.app(c); Running.notifyApp(c) } }

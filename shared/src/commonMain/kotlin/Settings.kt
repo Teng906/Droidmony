@@ -74,6 +74,8 @@ class Settings(text: String = "") {
         const val CHECK = "update.check"; const val LATER = "update.later"; const val TOLD = "update.told"
         /** Keep downloaded firmware zips on the phone for byte-level resume and reuse. */
         const val KEEP_ZIP = "zip.keep"
+        /** Keep HarmonyOS' screen landscape full-screen so vivo's system gesture mistouch prevention arms; off follows the original orientation logic. */
+        const val LANDSCAPE_GUARD = "screen.landscape"
         /** Whether Droidmony keeps HarmonyOS running in the background via its foreground service. */
         const val BG_RUN = "background.run"
         /** Whether Droidmony keeps playing sound (and recording) while in the background. */
@@ -82,7 +84,7 @@ class Settings(text: String = "") {
         val DEFAULTS = mapOf(
             UNITS to "normal",
             KIND to "phone", AWAKE to "1", CAMERA to "1", MIC to "1", LOOK to "natural", STRENGTH to "100", SIZE to "auto", FULL to "1", VOLUME to "1",
-            OVERLAY to "0", PIP to "0", GLASS to "0", CUTOUT to "auto", HDR to "0", WEB to "auto", NOTES to "1", JOURNAL to "0", KEEP_SIG to "0", NET to "auto", AUTOSTART to "0", MENU to "swipe", CHECK to "1", KEEP_ZIP to "0", BG_RUN to "1", BG_AUDIO to "1",
+            OVERLAY to "0", PIP to "0", LANDSCAPE_GUARD to "0", GLASS to "0", CUTOUT to "auto", HDR to "0", WEB to "auto", NOTES to "1", JOURNAL to "0", KEEP_SIG to "0", NET to "auto", AUTOSTART to "0", MENU to "swipe", CHECK to "1", KEEP_ZIP to "0", BG_RUN to "1", BG_AUDIO to "1",
         )
     }
 }

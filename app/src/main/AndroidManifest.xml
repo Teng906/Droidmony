@@ -32,8 +32,18 @@
       <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
       <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts"/>
     </activity>
-    <!-- HarmonyOS' screen: a window of its own beside Droidmony's pages -->
-    <activity android:name=".Main" android:label="HarmonyOS" android:taskAffinity="moe.n4tsu.ash.screen" android:exported="false" android:launchMode="singleTask" android:supportsPictureInPicture="true" android:theme="@android:style/Theme.DeviceDefault.NoActionBar" android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|uiMode|density"/>
+    <!-- HarmonyOS' screen: a window of its own beside Droidmony's pages.
+         The "Landscape containers (gesture guard)" app setting makes Main request landscape
+         full-screen at runtime, so vivo's system gesture mistouch prevention ("横屏界面两次滑动确认" /
+         手势防误触, com.vivo.upslide) arms for the container itself: the system shows "再次滑动响应"
+         after the first swipe and acts on the second. Off, Main restores its original orientation logic.
+         The container list and settings pages are never forced. -->
+    <activity android:name=".Main" android:label="HarmonyOS" android:taskAffinity="moe.n4tsu.ash.screen" android:exported="false" android:launchMode="singleTask" android:supportsPictureInPicture="true" android:theme="@android:style/Theme.DeviceDefault.NoActionBar" android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|uiMode|density">
+      <!-- Android 16 (API 36) ignores screenOrientation and setRequestedOrientation() on large screens
+           (sw>=600dp) unless the activity opts out through this platform property; without it the runtime
+           landscape request does nothing on the tablet. The orientation itself is chosen by Main at runtime. -->
+      <property android:name="android.window.PROPERTY_COMPAT_ALLOW_RESTRICTED_RESIZABILITY" android:value="true"/>
+    </activity>
     <!-- the menu that three fingers bring over HarmonyOS' screen; one of Droidmony's pages, so it lives with them -->
     <activity android:name=".Menu" android:process=":home" android:exported="false" android:taskAffinity="moe.n4tsu.ash.screen" android:excludeFromRecents="true" android:theme="@style/Over" android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|uiMode|density|layoutDirection|locale|fontScale"/>
     <!-- HarmonyOS goes on while another app is in front -->

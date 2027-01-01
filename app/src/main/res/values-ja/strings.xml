@@ -739,4 +739,7 @@
     <string name="droidmony_in_harmonyos_there">インストール済み。タップで開きます</string>
     <string name="this_name_is_reserved">%1$sはDroidmony自身のアプリの名前です</string>
     <string name="there_is_already_one">同じ名前のものがすでにあります</string>
+    <string name="landscape_guard">横向きでコンテナーを実行（ジェスチャー誤操作防止）</string>
+    <string name="landscape_guard_how">使用方法</string>
+    <string name="landscape_guard_howto">vivo のシステム設定のジェスチャー誤操作防止は縦向きに対応していないため、この機能を作成しました。他の機種での効果はご自身でご確認ください。\n\n1. ジェスチャー誤操作防止を有効にする（既定で有効）\n設定 → システムナビゲーション → ジェスチャー誤操作防止\n\n2. Droidmony をゲームボックスに追加\n設定 → ゲームボックス → 対応ゲーム → その他 → 「Droidmony」にチェック\n\n3. ゲームボックスの誤操作防止を有効にする\n設定 → ゲームボックス → 画面の誤操作防止 → 「ナビゲーションジェスチャーのトリガーを短縮」「ステータスバーのトリガー領域を短縮」にチェック</string>
 </resources>

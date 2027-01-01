@@ -1,0 +1,157 @@
+# Personal release pipeline for Teng906/Droidmony.
+# Builds the standard and coexist variants from source on GitHub and publishes them as a GitHub Release.
+# Triggered manually; the signing key comes from repository secrets and is deleted from the runner afterwards.
+name: Personal Release
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag (optional; empty = landscape-<version>-<run number>). Must not start with v."
+        required: false
+        default: ""
+      prerelease:
+        description: "Publish as a pre-release"
+        required: false
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: personal-release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    name: Build and publish (standard + coexist)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Read version and resolve tag
+        env:
+          INPUT_TAG: ${{ inputs.tag }}
+        run: |
+          V=$(sed -n 's/.*versionName = "\([^"]*\)".*/\1/p' app/build.gradle.kts | head -1)
+          test -n "$V"
+          T=${INPUT_TAG:-}
+          if [ -z "$T" ]; then T="landscape-${V}-${GITHUB_RUN_NUMBER}"; fi
+          case "$T" in v*) echo "::error::personal release tags must not start with v"; exit 1;; esac
+          echo "VERSION_NAME=$V" >> "$GITHUB_ENV"
+          echo "TAG=$T" >> "$GITHUB_ENV"
+          echo "Version $V, release tag $T"
+      - name: Ensure release tag is free
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "::error::a release with tag $TAG already exists"; exit 1
+          fi
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+      - uses: ./.github/actions/parts
+        with:
+          cache: yes
+      - name: Decode signing key
+        env:
+          KEY_B64: ${{ secrets.DROIDMONY_KEY }}
+        run: |
+          umask 077
+          K="$RUNNER_TEMP/droidmony-key.jks"
+          printf '%s' "$KEY_B64" | base64 -d > "$K"
+          test -s "$K"
+      - name: Build standard APK
+        env:
+          DROIDMONY_KEY: ${{ runner.temp }}/droidmony-key.jks
+          DROIDMONY_KEY_PASS: ${{ secrets.DROIDMONY_KEY_PASS }}
+          DROIDMONY_KEY_ALIAS: msh
+        run: |
+          sh build.sh
+          mkdir -p out
+          cp build/droidmony.apk "out/Droidmony-${VERSION_NAME}-standard.apk"
+      - name: Build coexist APK
+        env:
+          DROIDMONY_KEY: ${{ runner.temp }}/droidmony-key.jks
+          DROIDMONY_KEY_PASS: ${{ secrets.DROIDMONY_KEY_PASS }}
+          DROIDMONY_KEY_ALIAS: msh
+        run: |
+          sed -i 's/applicationId = "moe\.n4tsu\.ash"/applicationId = "moe.n4tsu.ash.coexist"/' app/build.gradle.kts
+          sed -i 's/android:taskAffinity="moe\.n4tsu\.ash\.screen"/android:taskAffinity="moe.n4tsu.ash.coexist.screen"/g' app/src/main/AndroidManifest.xml
+          sed -i 's/android:targetPackage="moe\.n4tsu\.ash"/android:targetPackage="moe.n4tsu.ash.coexist"/' app/src/main/res/xml/shortcuts.xml
+          sh build.sh
+          cp build/droidmony.apk "out/Droidmony-${VERSION_NAME}-coexist.apk"
+          git checkout -- app/build.gradle.kts app/src/main/AndroidManifest.xml app/src/main/res/xml/shortcuts.xml
+      - name: Verify APKs
+        run: |
+          set -eu
+          SDK="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
+          BT=$(ls -d "$SDK/build-tools/"* | sort -V | tail -1)
+          for spec in "standard:out/Droidmony-${VERSION_NAME}-standard.apk:moe.n4tsu.ash" "coexist:out/Droidmony-${VERSION_NAME}-coexist.apk:moe.n4tsu.ash.coexist"; do
+            label=${spec%%:*}; rest=${spec#*:}; file=${rest%%:*}; pkg=${rest##*:}
+            echo "== $label =="
+            "$BT/aapt2" dump badging "$file" | grep -m1 "^package: name='$pkg' "
+            "$BT/apksigner" verify --print-certs "$file" | grep -E 'certificate DN|SHA-256 digest'
+          done
+          ( cd out && sha256sum *.apk > SHA256SUMS && cat SHA256SUMS )
+      - name: Write release notes
+        run: |
+          cat > "$RUNNER_TEMP/release-notes.md" <<'EOF'
+          个人构建，基于当前 `main`（提交 `${{ github.sha }}`）：上游 Droidmony 0.3.0 最新代码 + 「横屏运行容器（手势防误触）」开关。
+
+          ## 本次改动
+
+          - 设置页新增应用级开关「横屏运行容器（手势防误触）」，默认关闭；开启时容器画面请求横屏全屏，便于 vivo 系统触发「再次滑动响应」，关闭时恢复原有方向逻辑。
+          - 开关下方新增默认折叠的「完整使用方法」，包含 vivo 手势防误触与游戏魔盒的三步设置。
+          - 保留 Android 16 平板/大屏上的方向限制豁免属性，使运行时的横屏请求能够生效。
+          - 说明文档：[docs/vivo-gesture-guard.md](https://github.com/${{ github.repository }}/blob/${{ github.sha }}/docs/vivo-gesture-guard.md)
+
+          ## 下载
+
+          - 文件名以 `-standard.apk` 结尾的是标准版，包名 `moe.n4tsu.ash`
+          - 文件名以 `-coexist.apk` 结尾的是共存版，包名 `moe.n4tsu.ash.coexist`，可与标准版同时安装
+
+          两版均由 GitHub Actions 从源码构建，并使用与本地构建相同的证书签名（`CN=Droidmony`，证书 SHA-256 `1a2c9174a9cf4a4f4dac6cdaa2567d77f451d34e8ed5294a1d6a6cacd4e4b228`）。
+
+          ## 已验证
+
+          在 vivo PA2455（Android 16 / Funtouch 16.0）上实测：系统锁定竖屏时，默认关闭的开关使容器保持竖屏（`ROTATION_0`）；打开开关并返回容器后变为横屏全屏（`ROTATION_90`，`vivo_fullscreen_flag=1`）；底部单次上滑时系统提示「再次滑动响应」且前台停留在容器内；关闭开关后恢复竖屏。
+
+          ## SHA-256
+
+          ```
+          EOF
+          cat out/SHA256SUMS >> "$RUNNER_TEMP/release-notes.md"
+          echo '```' >> "$RUNNER_TEMP/release-notes.md"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: droidmony-landscape-apks
+          path: out/*
+          retention-days: 14
+          if-no-files-found: error
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PRE: ${{ inputs.prerelease }}
+        run: |
+          set -euo pipefail
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "::error::release $TAG already exists"; exit 1
+          fi
+          extra=()
+          if [ "$PRE" = "true" ]; then extra+=(--prerelease); else extra+=(--latest); fi
+          gh release create "$TAG" out/*.apk out/SHA256SUMS \
+            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --title "Droidmony ${VERSION_NAME} 个人构建（横屏手势防误触）" \
+            --notes-file "$RUNNER_TEMP/release-notes.md" \
+            "${extra[@]}"
+          gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json url,isDraft,isPrerelease,tagName --jq .
+      - name: Remove signing key
+        if: always()
+        run: rm -f "$RUNNER_TEMP/droidmony-key.jks"

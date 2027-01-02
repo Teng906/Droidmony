@@ -8,9 +8,10 @@ vivo / iQOO 的 **手势防误触**（OriginOS 5/6 里也叫“横屏界面两�
 开关下方有一行 **完整使用方法**，默认折叠；点击该行展开四步教程，再点一次收起。
 
 - 设置键：`screen.landscape`，应用级设置（`Store.app`，保存在 `filesDir/devices/app`）。
-- 默认值：`0`（关闭）；打开后容器请求横屏全屏。
+- 默认值：`0`（关闭）；打开后容器锁定为横屏全屏。
 - 开启：容器画面 Activity `.Main` 在 `onCreate` 和 `onResume` 时请求
-  `SCREEN_ORIENTATION_SENSOR_LANDSCAPE`，窗口始终是横屏全屏（设备横放或竖放、系统是否锁定竖屏都一样）。
+  `SCREEN_ORIENTATION_LANDSCAPE`（锁定横屏），窗口始终是横屏全屏（设备横放或竖放、系统是否锁定竖屏都一样），
+  不会随着手机的左右晃动在横屏与反向横屏之间翻转。
   vivo 系统会把容器当作横屏全屏场景，自动启用系统级手势防误触。
 - 关闭：恢复 `Main` 原有的方向逻辑——手机容器跟随系统方向；平板、PC 容器按各自原有的规则调整方向。
 - 开关在回到容器时生效：`Main` 每次 `onResume` 都重新读取该应用设置，所以在 Droidmony 设置页切换开关、
@@ -61,10 +62,12 @@ vivo / iQOO 的 **手势防误触**（OriginOS 5/6 里也叫“横屏界面两�
 - `app/src/main/kotlin/moe/n4tsu/ash/ui/SettingsPage.kt`：设置页新增开关和可折叠的“完整使用方法”行；开关写入
   `Store.app(c, Settings.LANDSCAPE_GUARD, "1"/"0")`；教程内容来自 `landscape_guard_howto`（6 种语言资源）。
 - `app/src/main/java/moe/n4tsu/ash/Main.java`：
-  - 新增 `wideGuard` 字段；`onCreate` 读取开关，`wideGuard` 为真时请求横屏；
+  - 新增 `wideGuard` 字段；`onCreate` 读取开关，`wideGuard` 为真时请求 `SCREEN_ORIENTATION_LANDSCAPE`
+    （锁定横屏，不是 `SENSOR_LANDSCAPE`）；
   - `onResume` 调用 `applyWideGuard()`，开关从开变关或从关变开时立即切换方向逻辑；
-  - `turns(boolean, boolean)` 与 `turns()` 在 `wideGuard` 为真时始终请求横屏，避免平板跟随设备旋转或折叠状态
-    变化时把窗口转回竖屏；开关关闭后这两个方法恢复原有行为。
+  - `turns(boolean, boolean)` 与 `turns()` 在 `wideGuard` 为真时同样请求锁定横屏，避免平板跟随设备旋转、
+    左右晃动或折叠状态变化时把窗口翻转或转回竖屏；开关关闭后这两个方法恢复原有行为；
+  - PC 容器原有的 `SENSOR_LANDSCAPE` 行为保持不变。
 - `app/src/main/AndroidManifest.xml`：
   - `.Main` 不设置固定的方向属性，方向由运行时按开关请求；
   - `.Main` 内声明 Android 16 的豁免 `<property>`：
@@ -76,7 +79,7 @@ vivo / iQOO 的 **手势防误触**（OriginOS 5/6 里也叫“横屏界面两�
 > `PROPERTY_COMPAT_ALLOW_RESTRICTED_RESIZABILITY` 是 Android 16（API 36）的必需豁免：targetSdk 36 的
 > 应用在平板（最小宽度 ≥ 600dp）上默认会被系统忽略 `screenOrientation` 和 `setRequestedOrientation()`；
 > 只声明清单方向或运行时请求而不加这个 `<property>` 时，`Main` 仍然跟随系统方向（实测仍为竖屏）。
-> 加上该 `<property>` 后，`Main` 运行时的 `setRequestedOrientation(SENSOR_LANDSCAPE)` 才会生效。
+> 加上该 `<property>` 后，`Main` 运行时的方向请求（`setRequestedOrientation(LANDSCAPE)`）才会生效。
 > 参考 Android 开发者文档 “App orientation, aspect ratio, and resizability” 的 opt-out 说明。
 
 该 `<property>` 只加在 `.Main` 上；`Home`（容器列表/创建向导）、`Menu`、设置页没有强制方向，保持原来的方向行为。
@@ -99,3 +102,8 @@ vivo / iQOO 的 **手势防误触**（OriginOS 5/6 里也叫“横屏界面两�
   在设置页打开开关并返回容器后，容器变为横屏全屏（`ROTATION_90`，`vivo_fullscreen_flag=1`）；
   底部单次上滑时系统提示“再次滑动响应”，前台仍停留在容器内。关闭开关后容器恢复竖屏。
 - 该测试构建的 runtime/native 由当前源码编译；折叠教程的展开/收起未单独在真机上测试。
+- 横屏锁定修复（versionCode 182）在 vivo V2254A / Android 16 / Funtouch 16.0 上实测（本地构建，标准版）：
+  开启开关且容器在前台时，修复前 `dumpsys window` 的 `mLastOrientation=6`（`SCREEN_ORIENTATION_SENSOR_LANDSCAPE`）；
+  修复后为 `mLastOrientation=0`（`SCREEN_ORIENTATION_LANDSCAPE`），系统仍锁定竖屏
+  （`accelerometer_rotation=0`、`user_rotation=0`）时容器保持 `ROTATION_90`、窗口 3200×1440、
+  `vivo_fullscreen_flag=1`。物理左右晃动未在远程测试中模拟，但系统已不再把该窗口当作传感器横屏。

@@ -106,7 +106,7 @@ public class Main extends Activity implements SurfaceHolder.Callback, View.OnTou
   public void onCreate(Bundle b) { super.onCreate(b); appCtx = getApplicationContext(); Journal.notePackage(this); id = getIntent().getStringExtra("device"); if (id == null || !droidmony.Fleet.INSTANCE.valid(id)) id = Store.last(this); confAt = Store.confFile(this, id).lastModified(); conf = Store.conf(this, id); if (getIntent().getBooleanExtra("stop", false)) { left(true); finishAndRemoveTask(); return; } menu = getIntent().getBooleanExtra("menu", false);
     // Android's way back would end the app and HarmonyOS with it: it goes to HarmonyOS
     if (android.os.Build.VERSION.SDK_INT >= 33) getOnBackInvokedDispatcher().registerOnBackInvokedCallback(android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT, () -> { if (refused) finishAndRemoveTask(); else if (report.back()) { } else if (rec == null || !rec.back()) key(158); });
-    pc = conf.getLies(); pad = pc && !conf.getPc(); wideGuard = Store.INSTANCE.app(this).on(droidmony.Settings.LANDSCAPE_GUARD); if (pc || wideGuard) setRequestedOrientation(android.content.pm.ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE); FrameLayout f = new FrameLayout(this);
+    pc = conf.getLies(); pad = pc && !conf.getPc(); wideGuard = Store.INSTANCE.app(this).on(droidmony.Settings.LANDSCAPE_GUARD); if (pc) setRequestedOrientation(android.content.pm.ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE); else if (wideGuard) setRequestedOrientation(android.content.pm.ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE); FrameLayout f = new FrameLayout(this);
     if (pc) f.setBackgroundColor(0xff000000); if (pc && !conf.on("pc.full")) { f.setOnApplyWindowInsetsListener((x, i) -> { android.graphics.Insets c = i.getInsets(WindowInsets.Type.displayCutout()); x.setPadding(c.left, c.top, c.right, c.bottom); return i; }); } // the user wants nothing under the camera hole; else the whole screen is used
     SurfaceView v = view = new SurfaceView(this) {
       // before the picture goes small its size stays fixed (pip()), but it has to follow the window: turned, or beside another app
@@ -190,13 +190,13 @@ public class Main extends Activity implements SurfaceHolder.Callback, View.OnTou
     boolean want = Store.INSTANCE.app(this).on(droidmony.Settings.LANDSCAPE_GUARD);
     if (want == wideGuard) return;
     wideGuard = want;
-    if (want) setRequestedOrientation(android.content.pm.ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE);
+    if (want) setRequestedOrientation(pc ? android.content.pm.ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE : android.content.pm.ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE);
     else if (pad) turns(free, true);
     else if (pc) setRequestedOrientation(android.content.pm.ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE);
     else turns();
   }
   void turns(boolean on, boolean up) { free = on; if (!up) posture(1); android.util.Log.i("msh", on ? "turns with the device" : "keeps its side");
-    setRequestedOrientation(wideGuard ? android.content.pm.ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE : on ? android.content.pm.ActivityInfo.SCREEN_ORIENTATION_FULL_SENSOR : pose % 2 == 1 ? android.content.pm.ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE : android.content.pm.ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT); lie(); again(view); }
+    setRequestedOrientation(wideGuard ? (pc ? android.content.pm.ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE : android.content.pm.ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE) : on ? android.content.pm.ActivityInfo.SCREEN_ORIENTATION_FULL_SENSOR : pose % 2 == 1 ? android.content.pm.ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE : android.content.pm.ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT); lie(); again(view); }
   void again(SurfaceView v) { if (now == this && seen && whose == 1 && panel != null && panel.getRotation() != rotation() && v.getHolder().getSurface().isValid()) surfaceChanged(v.getHolder(), 0, width, height); }
   // ---- a phone that folds ---- HarmonyOS for one has two screens (shared Fold). Android phones that fold show the one that is open. On all others it is the outer one; shaking the phone unfolds HarmonyOS, which then stands as the phone is held, or lies in the middle of it on its side while HarmonyOS' rotation lock is shut.
   static droidmony.Fold fold; static boolean inner, big, folding; /* big: Android's own phone is unfolded; folding: it can be */ final droidmony.Shake shake = new droidmony.Shake();
@@ -223,13 +223,13 @@ public class Main extends Activity implements SurfaceHolder.Callback, View.OnTou
       File x = new File(base, "display_manager_config.xml"); if (!x.exists()) x = new File(root, "sys_prod/etc/window/resources/display_manager_config.xml");
       fold = droidmony.Fold.Companion.of(Store.firmware(base, conf), Store.read(x), panelW, panelH, big, p.getInt(o + "W", 0), p.getInt(o + "H", 0)); if (fold == null) return;
       face(big); lie(); screen(1, fold.getOuterW(), fold.getOuterH(), hz, dpi); screen(0, fold.getPanelW(), fold.getPanelH(), hz, dpi); }
-    else if (lying()) setRequestedOrientation(android.content.pm.ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE);
+    else if (lying()) setRequestedOrientation(wideGuard && !pc ? android.content.pm.ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE : android.content.pm.ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE);
   }
   void seen(android.content.SharedPreferences p) { folding = big || getPackageManager().hasSystemFeature("android.hardware.sensor.hinge_angle"); if (!folding) return; android.graphics.Rect b = getWindowManager().getMaximumWindowMetrics().getBounds(); String o = big ? "inner" : "outer"; p.edit().putInt(o + "W", Math.min(b.width(), b.height())).putInt(o + "H", Math.max(b.width(), b.height())).apply(); }
   /** Android's phone was folded or unfolded: HarmonyOS follows. */
   void follows() { if (fold == null || large() == big) return; big = !big; seen(getSharedPreferences("fold", 0)); natural = natural(); unfold(big); if (inFront()) shaking(!sleeping); }
   void unfold(boolean in) { if (fold == null || in == inner) return; android.util.Log.i("msh", in ? "unfolded" : "folded"); forgetFingers(); synchronized (turnOf) { face(in); } if (!Flip.plays()) { turns(); hinge(); } posture(pose()); pip(); }
-  void turns() { setRequestedOrientation(wideGuard ? android.content.pm.ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE : lying() ? android.content.pm.ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE : android.content.pm.ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED); }
+  void turns() { setRequestedOrientation(wideGuard ? (pc ? android.content.pm.ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE : android.content.pm.ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE) : lying() ? android.content.pm.ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE : android.content.pm.ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED); }
   void unfolds(boolean in) { unfold(in); if (now == Main.this && seen && whose == 1 && view.getHolder().getSurface().isValid()) surfaceChanged(view.getHolder(), 0, width, height); }
   final android.hardware.SensorEventListener shaken = new android.hardware.SensorEventListener() {
     public void onSensorChanged(android.hardware.SensorEvent e) { if (shake.see(e.timestamp / 1000000, e.values[0], e.values[1], e.values[2])) shaken(); }

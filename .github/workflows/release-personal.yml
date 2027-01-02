@@ -107,7 +107,7 @@ jobs:
 
           ## 本次改动
 
-          - 设置页新增应用级开关「横屏运行容器（手势防误触）」，默认关闭；开启时容器画面请求横屏全屏，便于 vivo 系统触发「再次滑动响应」，关闭时恢复原有方向逻辑。
+          - 设置页新增应用级开关「横屏运行容器（手势防误触）」，默认关闭；开启时容器锁定为横屏全屏（不随传感器方向翻转），便于 vivo 系统触发「再次滑动响应」，关闭时恢复原有方向逻辑。
           - 开关下方新增默认折叠的「完整使用方法」，包含 vivo 手势防误触与游戏魔盒的三步设置。
           - 保留 Android 16 平板/大屏上的方向限制豁免属性，使运行时的横屏请求能够生效。
           - 说明文档：[docs/vivo-gesture-guard.md](https://github.com/${{ github.repository }}/blob/${{ github.sha }}/docs/vivo-gesture-guard.md)
@@ -122,6 +122,8 @@ jobs:
           ## 已验证
 
           在 vivo PA2455（Android 16 / Funtouch 16.0）上实测：系统锁定竖屏时，默认关闭的开关使容器保持竖屏（`ROTATION_0`）；打开开关并返回容器后变为横屏全屏（`ROTATION_90`，`vivo_fullscreen_flag=1`）；底部单次上滑时系统提示「再次滑动响应」且前台停留在容器内；关闭开关后恢复竖屏。
+
+          修复开启后左右晃动导致画面 180° 翻转的问题：容器改为锁定横屏（`SCREEN_ORIENTATION_LANDSCAPE`），不再请求传感器横屏。在 vivo V2254A（Android 16 / Funtouch 16.0）上验证：修复前窗口方向请求为 `mLastOrientation=6`（`SENSOR_LANDSCAPE`），修复后为 `mLastOrientation=0`（`LANDSCAPE`），系统锁定竖屏时容器保持 `ROTATION_90` 横屏全屏。
 
           ## SHA-256
 

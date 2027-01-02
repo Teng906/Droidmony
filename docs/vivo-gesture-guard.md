@@ -13,7 +13,10 @@ vivo / iQOO 的 **手势防误触**（OriginOS 5/6 里也叫“横屏界面两�
   `SCREEN_ORIENTATION_LANDSCAPE`（锁定横屏），窗口始终是横屏全屏（设备横放或竖放、系统是否锁定竖屏都一样），
   不会随着手机的左右晃动在横屏与反向横屏之间翻转。
   vivo 系统会把容器当作横屏全屏场景，自动启用系统级手势防误触。
+  守卫只作用于手机自身的默认显示器（`displayId == Display.DEFAULT_DISPLAY`）；在外部显示器上不启用，
+  该窗口保持原有的方向逻辑。
 - 关闭：恢复 `Main` 原有的方向逻辑——手机容器跟随系统方向；平板、PC 容器按各自原有的规则调整方向。
+  真正的 PC 容器（`pc && !pad`）始终保留原有的 `SENSOR_LANDSCAPE`；平板（`pad`）在守卫开启时与手机一样锁定 `LANDSCAPE`。
 - 开关在回到容器时生效：`Main` 每次 `onResume` 都重新读取该应用设置，所以在 Droidmony 设置页切换开关、
   再返回容器即可看到方向变化，无需重启容器。
 
@@ -62,27 +65,22 @@ vivo / iQOO 的 **手势防误触**（OriginOS 5/6 里也叫“横屏界面两�
 - `app/src/main/kotlin/moe/n4tsu/ash/ui/SettingsPage.kt`：设置页新增开关和可折叠的“完整使用方法”行；开关写入
   `Store.app(c, Settings.LANDSCAPE_GUARD, "1"/"0")`；教程内容来自 `landscape_guard_howto`（6 种语言资源）。
 - `app/src/main/java/moe/n4tsu/ash/Main.java`：
-  - 新增 `wideGuard` 字段；`onCreate` 读取开关，`wideGuard` 为真时请求 `SCREEN_ORIENTATION_LANDSCAPE`
-    （锁定横屏，不是 `SENSOR_LANDSCAPE`）；
-  - `onResume` 调用 `applyWideGuard()`，开关从开变关或从关变开时立即切换方向逻辑；
-  - `turns(boolean, boolean)` 与 `turns()` 在 `wideGuard` 为真时同样请求锁定横屏，避免平板跟随设备旋转、
-    左右晃动或折叠状态变化时把窗口翻转或转回竖屏；开关关闭后这两个方法恢复原有行为；
-  - PC 容器原有的 `SENSOR_LANDSCAPE` 行为保持不变。
-- `app/src/main/AndroidManifest.xml`：
-  - `.Main` 不设置固定的方向属性，方向由运行时按开关请求；
-  - `.Main` 内声明 Android 16 的豁免 `<property>`：
-
-```xml
-<property android:name="android.window.PROPERTY_COMPAT_ALLOW_RESTRICTED_RESIZABILITY" android:value="true"/>
-```
+  - 新增 `wideGuard` 字段；`wantsWideGuard()` 同时检查应用开关和当前显示器是否为默认内屏
+    （`getDisplay().getDisplayId() == Display.DEFAULT_DISPLAY`），在外部显示器上返回 `false`；
+  - `computer()` 为 `pc && !pad`，只匹配真正的 PC 容器（`pc` 本身包含平板）；PC 容器保留原有的
+    `SENSOR_LANDSCAPE`，手机和平板在守卫开启时一律请求 `SCREEN_ORIENTATION_LANDSCAPE`（锁定横屏）；
+  - `guarded()`（`wideGuard && !computer()`）表示守卫在当前窗口生效；`onCreate` 和 `onResume` 的
+    `applyWideGuard()` 都据此选择方向，开关或显示器变化时立即切换；
+  - `turns(boolean, boolean)` 只在平板路径调用，守卫开启时请求锁定横屏，不再包含 `pc` 分支；
+    `turns()` 与 `folding()` 的 lying 路径同样在 `guarded()` 为真时请求锁定横屏，否则恢复原逻辑。
+- `app/src/main/AndroidManifest.xml`：本 PR 不再修改。上游 #413 已在 `.Main` 内声明 Android 16 的豁免
+  `<property android:name="android.window.PROPERTY_COMPAT_ALLOW_RESTRICTED_RESIZABILITY" android:value="true"/>`，
+  原先本分支添加的同一 `<property>` 已删除，避免重复。
 
 > `PROPERTY_COMPAT_ALLOW_RESTRICTED_RESIZABILITY` 是 Android 16（API 36）的必需豁免：targetSdk 36 的
 > 应用在平板（最小宽度 ≥ 600dp）上默认会被系统忽略 `screenOrientation` 和 `setRequestedOrientation()`；
-> 只声明清单方向或运行时请求而不加这个 `<property>` 时，`Main` 仍然跟随系统方向（实测仍为竖屏）。
-> 加上该 `<property>` 后，`Main` 运行时的方向请求（`setRequestedOrientation(LANDSCAPE)`）才会生效。
+> `.Main` 依赖上游已声明的该 `<property>`，`setRequestedOrientation(LANDSCAPE)` 才能生效。
 > 参考 Android 开发者文档 “App orientation, aspect ratio, and resizability” 的 opt-out 说明。
-
-该 `<property>` 只加在 `.Main` 上；`Home`（容器列表/创建向导）、`Menu`、设置页没有强制方向，保持原来的方向行为。
 
 ## 前提与取舍
 
@@ -90,8 +88,9 @@ vivo / iQOO 的 **手势防误触**（OriginOS 5/6 里也叫“横屏界面两�
   这是系统设置，应用无法自动修改（Droidmony 无 `WRITE_SECURE_SETTINGS`/系统权限）。本机默认已开。
 - 该 vivo 功能本身只在横屏生效。开关开启时容器固定为横屏：横持设备使用容器时画面正常；若竖持平板，
   容器窗口仍是横屏，HarmonyOS 画面会侧向显示。需要竖屏使用容器时，可在设置页关闭本开关。
+- 在外部显示器上守卫不启用（见上），以保证与 #438 等外接显示器模式兼容。
 - 该功能由 vivo 系统实现，不同 OriginOS/Funtouch 版本、机型上的行为可能不同；本次结论基于
-  PA2455 / Funtouch 16.0 的实测。
+  PA2455 与 V2254A / Funtouch 16.0 的实测。
 
 ## 验证状态
 
@@ -107,3 +106,17 @@ vivo / iQOO 的 **手势防误触**（OriginOS 5/6 里也叫“横屏界面两�
   修复后为 `mLastOrientation=0`（`SCREEN_ORIENTATION_LANDSCAPE`），系统仍锁定竖屏
   （`accelerometer_rotation=0`、`user_rotation=0`）时容器保持 `ROTATION_90`、窗口 3200×1440、
   `vivo_fullscreen_flag=1`。物理左右晃动未在远程测试中模拟，但系统已不再把该窗口当作传感器横屏。
+- review 修复后的 versionCode 206（基于上游 0771bf1，本地构建标准版）在 vivo V2254A / Android 16 / Funtouch 16.0 上实测：
+  开关开启时容器横屏全屏，`mLastOrientation=0`（`SCREEN_ORIENTATION_LANDSCAPE`）、`ROTATION_90`、窗口 3200×1440、
+  `vivo_fullscreen_flag=1`；系统锁定竖屏（`accelerometer_rotation=0`、`user_rotation=0`）时关闭开关并返回容器，
+  `mLastOrientation=-1`（恢复原方向逻辑）、`ROTATION_0`、窗口 1440×3200（竖屏）；重新打开开关恢复
+  `mLastOrientation=0`、`ROTATION_90`。测试后系统旋转已还原为 `accelerometer_rotation=0`、`user_rotation=1`。
+- 平板 PA2455（vivo Pad 3）/ Android 16 / Funtouch 16.0 上实测（同版 206）：
+  - 创建 MatePad Edge 容器并在外接 HDMI 2560×1440 屏幕下运行：Android 识别到 `HDMI 屏幕`（`displayId=4`、
+    EXTERNAL、HWC display 1）；Droidmony 在 `displayId=4` 上创建了可见的 `PRESENTATION` 窗口（2560×1440），
+    外接屏截图显示完整的 HarmonyOS 桌面，内置屏同时显示 HarmonyOS 桌面。
+  - 平板守卫：开关关闭（原状态）时 `mLastOrientation=6`（`SCREEN_ORIENTATION_SENSOR_LANDSCAPE`）；打开开关后为
+    `mLastOrientation=0`（`SCREEN_ORIENTATION_LANDSCAPE`）、内置屏 `ROTATION_90`；外接屏的 PRESENTATION 窗口与
+    画面保持正常。测试后已把开关恢复为关闭，`mLastOrientation` 回到 6；系统旋转保持
+    `accelerometer_rotation=0`、`user_rotation=1`。
+  - 尚未在真机上验证：PC 容器路径、`Main` 直接在外部显示器上运行的情况（#438 尚未合并）、物理左右晃动。

@@ -748,7 +748,7 @@
     <string name="there_is_already_one">已存在同名项目</string>
     <string name="landscape_guard">横屏运行容器（手势防误触）</string>
     <string name="landscape_guard_how">完整使用方法</string>
-    <string name="landscape_guard_howto">由于VIVO系统设置里的防误触不支持竖屏，所以制作了此功能，其他机型效果自行测试\n\n1. 开启手势防误触（默认为开启状态）\n设置 → 系统导航 → 手势防误触\n\n2. 添加 Droidmony 到游戏魔盒\n设置 → 游戏魔盒 → 支持游戏 → 其他 → 勾选“Droidmony”\n\n3. 开启游戏魔盒里的防误触\n设置 → 游戏魔盒 → 屏幕防误触 → 勾选“缩短导航手势触发”“缩短状态栏触发区域”</string>
+    <string name="landscape_guard_howto">由于 vivo 系统的防误触不支持竖屏，因此制作了此功能；其他机型的效果请自行测试。\n\n1. 开启系统手势防误触（默认已开启）\n设置 → 系统导航 → 手势防误触\n\n2. 将 Droidmony 添加到游戏魔盒\n设置 → 游戏魔盒 → 支持游戏 → 其他 → 勾选“Droidmony”\n\n3. 开启游戏魔盒中的防误触\n设置 → 游戏魔盒 → 屏幕防误触 → 勾选“缩短导航手势触发”和“缩短状态栏触发区域”\n\n4. 关闭游戏魔盒的侧滑侧边栏\n设置 → 游戏魔盒 → 侧滑呼出 → 关闭\n\n说明：\n- 第 1 步是系统手势防误触：横屏时，需要连续两次从底部上滑，才会返回桌面。\n- 第 2～4 步是 vivo、iQOO 机型的游戏魔盒进阶防误触。\n- 两种防误触相互独立，可同时开启（效果叠加），也可单独开启。</string>
     <string name="sync_hotspot">同步个人热点（Shizuku）</string>
     <string name="sync_hotspot_note">允许此容器开关 Android 的真实热点，并在可用时查看已连接设备的名称、IP 地址和 MAC 地址。热点配置沿用 Android 设置。关闭热点将断开已连接的设备。</string>
 </resources>
